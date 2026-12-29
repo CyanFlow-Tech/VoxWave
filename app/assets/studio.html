@@ -1,0 +1,245 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' file:; script-src 'unsafe-inline' file:; img-src data:; media-src blob:"><title>voxwave</title>
+<link rel="stylesheet" href="lucide.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:#f6f7f2;color:#173831;font:15px/1.5 sans-serif;--g:#104f43;--soft:#e4eee7;--muted:#58726a}button,select,textarea{font:inherit;color:inherit;border:0;outline:none}button,select{border-radius:13px;min-height:44px;background:transparent;font-weight:600;padding:0 11px;touch-action:manipulation;white-space:nowrap}button:active,select:active{background:#c9e2d5;transform:scale(.97)}button:disabled{opacity:.4}button:focus-visible,select:focus-visible{outline:2px solid #299877}button.on,.soft{background:var(--soft);color:var(--g)}button.on{box-shadow:inset 0 0 0 1px #94b5a3}.main{background:var(--g);color:#e2ffb8;font-weight:700}.row{display:flex;gap:6px;align-items:center}.fill{flex:1;min-width:0}header{background:#f6f7f2;position:sticky;top:0;z-index:5;padding:10px 16px 0}header b{font-size:20px;letter-spacing:-.7px}header svg{border-radius:10px}nav{padding:3px;display:flex;background:#e8eee6;border-radius:14px}nav button{font-size:14px;padding:0 14px;min-height:37px}nav .chosen{background:#fff;box-shadow:0 2px 4px #213d3012}main{max-width:760px;margin:auto;padding:14px 16px 28px}small,.sub{font-size:13px;color:var(--muted)}h2{font-size:19px;margin:0}#edit{min-height:calc(100dvh - 58px);display:flex;flex-direction:column;gap:12px}#paper{display:flex;flex:1;flex-direction:column;padding:10px 16px;border:1px solid #e3e9e1;background:#fff;border-radius:20px}textarea{resize:none;flex:1;width:100%;background:none;font:18px/1.56 sans-serif;min-height:150px;padding:8px 0 16px}#paper .row{border-top:1px solid #eef1ec}#paper button{padding:0 7px;font-size:14px}.voice{background:white;padding:10px 15px;border-radius:18px}.voice select{font-size:17px;font-weight:bold;text-align:right;padding:0 4px;max-width:62%}.primary{width:100%;height:54px;font-size:17px;border-radius:17px}#hint{font-size:13px;color:var(--muted);text-align:center}#reader{padding-bottom:212px}#summary{position:sticky;top:56px;background:#f6f7f2;z-index:3;padding:6px 0 10px}#summary button{font-size:13px;min-height:38px;padding:0 10px}progress{display:block;accent-color:var(--g);height:5px;width:100%;margin-top:7px}#legend{font-size:12px;color:#547067;display:flex;flex-wrap:wrap;gap:6px 12px;margin:8px 0 15px}#legend em{font-style:normal;color:#ad5324}#empty{text-align:center;padding:15vh 8px 0}#empty h2{margin:10px}article{background:white;margin:0 0 13px;padding:13px 14px 19px;border-radius:19px;box-shadow:0 2px 4px #11372905;break-inside:avoid}article.current{box-shadow:inset 0 0 0 1.5px #85b19f}article .row button{font-size:13px;min-height:36px;padding:0 9px}article .num{font-size:12px;letter-spacing:1px;color:#59716a;font-weight:bold}canvas{display:block;width:100%;height:46px;touch-action:pan-y;margin:5px 0} .words{font-size:20px;line-height:2.35;overflow-wrap:anywhere}.w{position:relative;display:inline-block;max-width:100%;line-height:1.45;padding:2px 1px;border-radius:5px;scroll-margin:185px 0 260px}.w.focus{background:#edf5ef}.w.now{background:#ffe1a0;color:#18382d}.pa{font-size:12px;color:#ad5324;white-space:nowrap}.join{color:#498c91;font-size:15px}.strong{color:#08705a;font-weight:bold}.strong:before{position:absolute;top:-11px}.weak{color:#6b7c86}.weak:after{position:absolute;top:94%;left:50%;transform:translateX(-50%);content:attr(data-ipa);font-size:12px;white-space:nowrap}.check{text-decoration:underline dotted #c27038;text-underline-offset:4px}.plain .strong,.plain .weak{color:inherit;font-weight:400}.plain .strong:before,.plain .weak:after,.plain .pa,.plain .join,.plain canvas,.plain #legend,.plain .review{display:none}.plain .check{text-decoration:none}.plain .words{line-height:1.98}.review{font-size:12px;color:#98532f;margin-top:8px}footer{position:fixed;bottom:0;left:0;width:100%;z-index:6;background:white;padding:9px 16px 15px;border-radius:20px 20px 0 0;box-shadow:0 -4px 25px #17382d12}footer>div{max-width:720px;margin:auto}footer button,footer select{font-size:14px;padding:0 8px;min-width:43px}footer .main{min-height:48px;font-size:16px}footer input{width:100%;accent-color:var(--g);margin:1px 0;height:25px}#actions{margin-top:6px}.arrow{font-size:26px;font-weight:400}#when{font-size:12px;font-variant-numeric:tabular-nums}dialog{width:92%;max-width:440px;border:none;border-radius:24px;position:fixed;bottom:14px;margin:auto auto 0;padding:16px;background:#fff;color:inherit}dialog::backdrop{background:#122d2755}dialog button{display:block;text-align:left;width:100%;padding:6px 12px;margin:3px 0}dialog p{font-size:14px;padding:0 10px;color:#526c62}#toast{position:fixed;bottom:28%;left:7%;right:7%;background:#143d35;color:white;text-align:center;padding:12px 16px;border-radius:14px;z-index:8} [hidden]{display:none!important}@media(max-width:365px){main{padding-left:10px;padding-right:10px}footer{padding:8px}footer button,footer select{padding:0 6px;font-size:13px}nav button{padding:0 9px}}@media(max-height:480px){footer{padding:3px 12px}footer #actions{margin-top:0}header{padding-top:2px}#summary{position:static}}@media print{header,footer,button,progress,#toast,dialog{display:none!important}body,main,article,#summary{background:white!important;padding:0!important;box-shadow:none!important;position:static!important}article{margin-bottom:26px}.w.focus,.w.now{background:none}.words{font-size:16px}}
+.words{display:flex;flex-wrap:wrap;align-items:flex-start;column-gap:5px;row-gap:10px;line-height:1.3;margin:9px 0 0}.unit{display:flex;align-items:flex-end;max-width:100%;padding-bottom:15px;break-inside:avoid}.syll{display:flex;flex-direction:column;min-width:0;position:relative}.syll .w{min-width:21px;text-align:center;scroll-margin:205px 0 235px}.trace{display:block;height:45px;width:100%;background:linear-gradient(#edf2ef,#edf2ef) center / 100% 1px no-repeat;border-bottom:1px solid #e1ebe6;position:relative;margin-bottom:10px;touch-action:pan-y}.trace svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.trace path{fill:none;stroke:#20796c;stroke-width:2.1;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}.unit .pa,.unit .join{line-height:32px;flex:none}.unit .pa{padding-left:1px}.plain .trace{display:none}.plain .unit{padding-bottom:0}.plain .words{gap:6px}.plain .w{min-width:0}.trace.live{background-color:#fff5df}.trace.live:after{content:'';position:absolute;height:100%;left:var(--x);width:1.5px;background:#d97625}.trace.voiced:before{content:'';position:absolute;z-index:1;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:7px;height:7px;border-radius:50%;background:#d97625;box-shadow:0 0 0 1.5px white}
+#summary .row{gap:4px}#summary button{padding:0 7px}#title{font-size:14px}#reader{padding-bottom:240px}@media(max-width:400px){#summary .row{flex-wrap:wrap}#title{min-width:68px;font-size:13px}#summary button{font-size:12px;padding:0 5px}}@media print{.unit{break-inside:avoid}article{break-inside:auto}}
+@media screen{
+ #reader{padding-inline:10px}#reader article{padding:9px 10px 13px;margin-bottom:9px}
+ #reader .words{font-size:16px;gap:4px 3px;margin-top:6px}
+ #reader .unit{padding-bottom:14px}#reader .w{line-height:1.5;padding:3px 0;min-height:32px}
+ #reader .trace{height:35px;margin-bottom:6px;overflow:visible}#reader .trace:not(.voiced):before{content:'';position:absolute;inset:-4px 0 -5px}
+ #reader .strong:before{top:-9px}#reader .weak:after{top:89%;font-size:11px}
+ #reader .pa{font-size:11px}#reader .join{font-size:13px}
+ #reader.plain .unit{padding-bottom:0}#reader.plain .words{gap:1px 4px}
+}
+#models label+label{border-top:1px solid #eef1ec;margin-top:6px;padding-top:6px}
+#setupHint{font-size:13px;font-weight:500;color:var(--g);align-self:center;min-height:44px;margin:-10px 0}#setupHint u{text-underline-offset:3px}
+#settings h2{margin-bottom:12px}#settings .voice{margin:12px 0;padding:15px}#settings p{margin:6px 0 0;overflow-wrap:anywhere}
+#models{border:0;padding:0;margin:0;min-width:0}#models legend{padding:0;color:var(--muted);font-size:13px}
+#models label{min-height:54px;gap:12px}#models input{accent-color:var(--g);width:20px;height:20px;margin:0}#models b{font-size:17px}
+#modelState{padding:4px 10px;border-radius:10px;font-weight:600}#modelState.warn{color:#934a15;background:#fff3df}#settings .primary{margin-top:15px}
+@media(max-width:380px){nav button{padding-inline:9px}header b{font-size:18px}}
+@media(max-width:320px){header{padding-inline:10px}nav button{padding-inline:7px}}
+ [hidden]{display:none!important}
+ .topline{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;max-width:728px;margin:auto;min-height:46px}
+ #tabs{grid-template-columns:1fr auto}#tabs nav{justify-self:end}#tabs nav button{min-width:72px;min-height:38px}
+ .topline h2{font-size:18px;line-height:24px}.topline button,.arrow,#pp{display:inline-flex;align-items:center;justify-content:center;line-height:1.25;gap:6px}
+ .topline .icon{width:44px;height:44px;padding:0;justify-self:start;margin-left:-8px;color:var(--g);--icon-size:24px}
+ [data-icon]::before,[data-end-icon]::after,.strong::before{content:"";display:block;flex:none;width:var(--icon-size,20px);height:var(--icon-size,20px);background-color:currentColor;-webkit-mask:var(--glyph) center/contain no-repeat;mask:var(--glyph) center/contain no-repeat;pointer-events:none}
+ button[data-end-icon]::after,.picker::after{color:var(--muted)}
+ .picker{display:flex;align-items:center;position:relative;min-width:0;max-width:64%;--icon-size:18px}
+ .picker::after{position:absolute;right:0;transition:transform .15s}.picker.expanded::after{transform:rotate(180deg)}
+ .picker select{display:none}
+ .picker .pickValue{display:block;max-width:100%;min-width:44px;min-height:44px;padding:0 23px 0 0;overflow:hidden;text-overflow:ellipsis;text-align:right;font:500 15px/1.4 sans-serif;color:var(--g)}
+ .picker .pickValue:active,.picker.expanded .pickValue{background:transparent;transform:none;color:#10816a}
+ button,button:focus,button:focus-visible,dialog,dialog:focus{outline:0}html.keyboard button:focus-visible{outline:1px solid #599b88;outline-offset:-2px}
+ .pickValue,#pickMenu button{appearance:none;-webkit-appearance:none;border:0;box-shadow:none}
+ #pickMenu,#synthesis,#wordEdit{position:fixed;inset:0;margin:auto;width:min(86vw,364px);max-height:85dvh;padding:12px;border:0;border-radius:24px;background:#fff;color:#173831;box-shadow:0 12px 40px #16382d24;overscroll-behavior:contain}
+ #pickTitle{padding:8px 14px 14px;font-size:18px}#pickOptions{position:relative;overflow:auto;max-height:calc(80dvh - 76px);overscroll-behavior:contain}
+ #pickMenu button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;text-align:left;font:400 15px/1.4 sans-serif;white-space:normal;overflow-wrap:anywhere;border-radius:13px;padding:10px 14px;margin:0}
+ #pickMenu button::after{color:var(--g);--icon-size:18px}
+ #pickMenu button[aria-selected=true]{background:var(--soft);color:var(--g);font-weight:600}
+ #pickMenu small{display:block;font-size:12px;font-weight:500;padding:7px 14px 3px;color:var(--muted)}
+ #pickMenu small:not(:first-child){margin-top:5px;border-top:1px solid #edf2ee}
+ #menu::backdrop,#pickMenu::backdrop,#synthesis::backdrop,#wordEdit::backdrop{background:#102c2660}
+ #actions .picker{flex:none}#actions #pp{--icon-size:18px}.arrow{--icon-size:22px}
+ #legend [data-icon],.unit [data-icon]{display:inline-flex;align-items:center;gap:2px;--icon-size:14px}
+ .plain .unit [data-icon]{display:none}
+ #legend{align-items:center}#legend [data-icon="dot"]{--icon-size:19px;gap:0}
+ .strong::before{left:50%;transform:translateX(-50%);--icon-size:18px}
+ .unit [data-icon]{height:32px}.unit [data-icon="tally-1"],#legend [data-icon="tally-1"]{gap:0;--icon-size:12px}
+ @media screen{#reader .unit [data-icon]{height:24px}}
+ @media(max-width:360px){#actions #pp{gap:4px;font-size:14px;padding-inline:4px}}
+ #resetAll{justify-self:end;padding:0;font-size:13px;color:var(--g)}
+ #settings>h2{font-size:14px;font-weight:500;color:var(--muted);margin:6px 4px}
+ #settings .voice{margin:8px 0 14px}#settings #sourceLink,#settings #cleanModels{width:100%;text-align:left;min-height:62px;font-size:16px}
+ #sourceSummary,#cleanHint{font-weight:400}
+ #downloadPanel{margin-top:14px;font-variant-numeric:tabular-nums}#downloadPanel progress{display:block;appearance:none;border:none;width:100%;height:9px;border-radius:10px;overflow:hidden;margin:8px 0;background:#e5eee8;accent-color:var(--g)}
+ #downloadPanel progress::-webkit-progress-bar{background:#e5eee8}#downloadPanel progress::-webkit-progress-value{background:#14826a;border-radius:10px;transition:width .25s}
+ #downloadPercent{font-size:17px;color:var(--g)}#downloadStage{font-size:14px}#downloadError{color:#963c21}
+ #sources{padding-bottom:0}#sources>p{margin:4px 2px 14px}#sources .voice{margin-bottom:12px;padding:14px 14px 4px}
+ #sources textarea{display:block;background:#f6f8f5;color:#23493f;border:1px solid #e0e8e1;margin-top:10px;border-radius:10px;min-height:0;height:auto;max-height:165px;overflow:auto;overflow-wrap:anywhere;padding:10px;font:14px/1.45 sans-serif}
+ #sources textarea:focus,.styleInput:focus{outline:0;border-color:#8ab5a8;background:#fff}#sources small{font-weight:500}#sources .custom{color:#945616}
+ #sources .tools{justify-content:flex-end}#sources .tools button{padding:0 5px;color:var(--g);font-size:13px}#sources .tools small{font-size:12px}
+ #sourceActions{position:sticky;bottom:0;background:#f6f7f2;padding:10px 0 max(14px,env(safe-area-inset-bottom))}
+ #toast{z-index:20}
+ #styleCard{padding-block:8px;flex:none}#styleCard button,#templatesLink{font-size:15px}
+ #styleToggle,#templatesLink{width:100%;text-align:left;color:inherit}#styleToggle{padding:0}#styleToggle[aria-expanded=true]::after{transform:rotate(180deg)}
+ #styleSummary,#defaultStyle{max-width:65%;overflow:hidden;text-overflow:ellipsis;font-weight:400}
+ #styleOptions{border-top:1px solid #eef1ec;padding:6px 0 4px;margin-top:5px}
+ #styleLimit{margin:6px 0 3px}#styleCard .styleTools button{font-size:13px;color:var(--g);padding:0 7px}
+ .styleInput{display:block;flex:none;width:100%;min-height:0;margin:6px 0;background:#f6f8f5;color:#173831;border:1px solid #dae5dd;border-radius:12px;font:15px/1.5 sans-serif;padding:10px 12px;resize:none;outline-color:var(--g)}
+ #stylePrompt{height:93px}#templatesLink{min-height:60px}
+ #stylePage .voice{margin-bottom:14px;padding:16px}#stylePage .row{gap:8px}
+ #styleForm label{display:block;margin-top:12px}#styleForm label:first-child{margin-top:0}
+ #templatePreview{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 0;padding-top:16px;border-top:1px solid #edf2ee;line-height:1.8}
+ #templateInfo{color:var(--muted);font-size:13px;margin:12px 0 0}
+ #stylePage .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px}#stylePage .actions button{font-size:14px}
+ #stylePage .actions .main,#stylePage .actions .soft{flex:1;min-height:48px}
+ #stylePage .danger,#styleIssue{color:#953f21}#styleIssue{margin:8px 0 0}
+ #pages .statsButton{display:grid;place-items:center;width:44px;min-height:44px;padding:0;color:var(--muted)}
+ #synthesis{padding:22px;font-variant-numeric:tabular-nums}#synthesis h2{font-size:18px}#statsRate{display:block;font-size:28px;color:var(--g);margin:14px 0 4px}
+ #statsGraph .row{justify-content:space-between;font-size:14px;margin-top:16px}#statsGraph .track{height:8px;background:#eef2ef;border-radius:8px;margin-top:6px}
+ #statsGraph .track div{background:#23806a;border-radius:inherit;height:100%}#statsGraph #timeFill{background:#91b5a8}
+ #statsNote{display:block;margin-top:14px}#statsNote:empty{display:none}
+ @media print{#pages .statsButton,#synthesis{display:none!important}}
+ #sourceTabs{display:flex;gap:4px;padding:3px;background:#e8eee6;border-radius:14px}#sourceTabs button{display:flex;gap:6px;align-items:center;justify-content:center;flex:1;min-height:38px;color:var(--muted);--icon-size:17px;font-size:14px}
+ #sourceTabs [aria-pressed=true]{background:white;color:var(--g);box-shadow:0 1px 5px #213d3012}
+ #count{font-weight:500}#clips{flex:1;min-height:0}#clips .voice{padding:12px 14px}#clips p{margin:8px 0 0}#clips h3{font-size:15px;margin:0}
+ #captureToggle{display:flex;gap:6px;align-items:center;justify-content:center;font-size:14px;min-height:40px;--icon-size:17px}
+ #clipList{margin-top:12px;max-height:34dvh;overflow:auto;border-radius:16px}#clipList .voice{margin-bottom:6px;padding:5px 10px}#clipList button{display:flex;align-items:center;gap:12px;color:var(--g)}
+ #clipList .selected{background:var(--soft)}#clipList .selected button{color:var(--g)}
+ .videoBox{position:relative;overflow:hidden;border-radius:15px;background:#0b1513;color:white;isolation:isolate}
+ .videoBox video{display:block;object-fit:contain;width:100%;height:100%}
+ #previewBox{height:clamp(160px,28dvh,290px);margin-bottom:12px}#practiceBox{height:clamp(126px,23dvh,245px);margin-bottom:6px}
+ .videoTools{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;gap:6px;padding:21px 10px 9px;background:linear-gradient(transparent,#0009);transition:opacity .18s}
+ .quiet .videoTools{opacity:0;pointer-events:none}
+ .videoBox .videoTools button{display:grid;place-items:center;background:#0c1715b3;color:white;border-radius:50%;width:42px;height:42px;min-height:42px;flex:none;padding:0;--icon-size:20px}
+ .videoBox .videoTools .videoToggle{width:48px;height:48px;--icon-size:23px}
+ .videoTools input{min-width:0;flex:1;height:36px;accent-color:#dbffae;margin:0}.videoTools time{font:12px sans-serif;font-variant-numeric:tabular-nums}
+ #practiceBox:not(.full) .videoTools :is(input,time){display:none}.videoTools .turnVideo{margin-left:auto}
+ @media(max-width:360px){.videoTools time{display:none}}
+ body.videoFull{overflow:hidden}body.videoFull :is(header,#bar){visibility:hidden}body.videoFull #summary{z-index:20}
+ body.videoFull :is(#previewBox,#practiceBox).full{position:fixed;inset:0;z-index:50;width:100%;height:100%;border-radius:0;margin:0;background:#000}
+ .videoBox.full .videoTools{padding:32px max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+ #summary #foldVideo{display:flex;align-items:center;gap:3px;--icon-size:16px}#foldVideo[aria-expanded=true]::after{transform:rotate(180deg)}
+ #reader.original #legend{display:none}#reader.original .w{scroll-margin:0;user-select:none;-webkit-user-select:none;touch-action:pan-y;overflow-wrap:anywhere}
+ #wordEdit{padding:20px}#wordEdit form{display:grid;gap:14px}#wordEdit label{font-size:18px;font-weight:700}
+ #wordEdit input{width:100%;min-width:0;padding:10px 12px;font:20px/1.3 sans-serif;color:inherit;background:#f6f9f5;border:1px solid #a2bcb1;border-radius:12px;outline-color:var(--g)}
+ #wordEdit button{margin:0;width:auto}#wordError{color:#9f3027}#wordError:empty{display:none}
+ @media(max-height:250px){#wordEdit{padding:10px 16px;max-height:98dvh}#wordEdit form{gap:6px}#wordEdit label{display:none}}
+ @media screen and (orientation:landscape){
+  body.videoPractice{--pane:min(44vw,100vw - 326px)}body.videoPractice.tallVideo{--pane:min(58dvh,36vw,100vw - 326px)}
+  body.videoPractice.folded{--pane:0px}
+  body.videoPractice header,body.videoPractice #reader{margin-left:var(--pane);max-width:none}
+  body.videoPractice header{padding-top:0}body.videoPractice #reader{padding:0 10px 150px}
+  body.videoPractice #summary{top:46px;padding-block:0 4px}body.videoPractice #summary .row{flex-wrap:nowrap}
+  body.videoPractice #summary .row button{min-height:36px;font-size:13px;padding:0 6px}
+  body.videoPractice #summary #title{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+  body.videoPractice #task[hidden]~button{flex:none}body.videoPractice #summary:has(#task[hidden]) #state{display:none}
+  body.videoPractice #practiceBox:not(.full){position:fixed;left:8px;top:8px;width:calc(var(--pane) - 8px);height:calc(100dvh - 16px);margin:0}
+  body.videoPractice #bar{left:var(--pane);width:auto;right:0;padding:4px 10px 6px}
+  body.videoPractice #bar>div{margin:0 auto;display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;max-width:760px}
+  body.videoPractice #bar .row{margin:0;gap:4px}body.videoPractice #bar .sub,body.videoPractice #seek{grid-column:1/-1}
+  body.videoPractice #seek{height:20px;margin:0}body.videoPractice #bar button{font-size:13px;padding-inline:6px;min-height:40px}
+  body.videoPractice #actions .pickValue{padding-right:18px}
+  body.videoPractice #bar .arrow{width:38px}
+  #practiceBox:not(.full) .videoTools{gap:2px;padding-inline:5px}
+ }
+ @media screen and (orientation:landscape) and (max-width:760px){
+  body.videoPractice #bar>div{grid-template-columns:1fr 1fr}body.videoPractice #bar .sub,body.videoPractice #seek{grid-column:auto}
+  body.videoPractice #bar .row:not(.sub){grid-column:1/-1}body.videoPractice #where{font-size:0}
+ }
+ @media print{.videoBox,#foldVideo{display:none!important}}
+ #clipList span{font-weight:500;text-align:left;white-space:normal}#clipList small{display:block}
+ #clipList .deleteClip{color:var(--muted);--icon-size:18px}#deleteClip{border:0;border-radius:22px;padding:20px;color:inherit;background:white}
+ #deleteClip::backdrop{background:#102c2660}#deleteClip .row{margin-top:16px}#deleteClip button{margin:0;width:auto}#confirmClipDelete{color:#9f3027}
+ @media(max-width:355px){#tabs nav button{min-width:56px;padding-inline:8px}#sourceTabs button{padding-inline:4px}}
+</style>
+<header>
+ <div class="topline" id="tabs">
+  <button class="icon" data-icon="settings" aria-label="设置" onclick="show('settings')"></button>
+  <nav><button id="tab1" onclick="show(false)">稿件</button><button id="tab2" onclick="show(true)">练习</button></nav>
+ </div>
+ <div class="topline" id="settingsHead" hidden><button class="icon" data-icon="chevron-left" aria-label="返回" onclick="goBack()"></button><h2 id="settingsTitle">设置</h2><button id="resetAll" hidden>全部恢复</button></div>
+</header>
+<main id="edit">
+<div id="sourceTabs" role="group" aria-label="稿件来源"><button id="textLink" aria-pressed="true" onclick="chooseSource(false)">英文稿件</button><button id="clipsLink" aria-pressed="false" data-icon="video" onclick="chooseSource(true)">原声片段</button></div>
+<section id="paper"><textarea id="draft" placeholder="粘贴英文演讲稿，空行和换行会保留段落…" spellcheck="false"></textarea><div class="row"><small id="count" class="fill"></small><button onclick="sample()">示例</button><button onclick="clearText()" id="clear">清空</button></div></section>
+<section class="voice" id="styleCard">
+ <button id="styleToggle" class="row" data-end-icon="chevron-down" aria-expanded="false" aria-controls="styleOptions"><b class="fill">朗读风格</b><small id="styleSummary"></small></button>
+ <div id="styleOptions" hidden>
+  <div class="row"><label class="fill" for="voice">朗读音色</label><div class="picker" data-end-icon="chevron-down"><select id="voice" aria-label="选择音色"></select></div></div>
+  <p class="sub" id="styleLimit" hidden></p>
+  <div id="styleControls" hidden>
+   <div class="row"><label class="fill" for="styleChoice">风格模板</label><div class="picker" data-end-icon="chevron-down"><select id="styleChoice"></select></div></div>
+   <textarea class="styleInput" id="stylePrompt" rows="3" maxlength="160" aria-label="朗读提示词" placeholder="描述语速、语气和停顿，留空使用自然朗读。"></textarea>
+   <div class="row styleTools"><small class="fill" id="styleCount"></small><button id="styleReset">恢复默认</button><button class="soft" id="styleFavorite">收藏为模板</button></div>
+  </div>
+ </div>
+</section>
+<section id="clips" hidden>
+  <div id="previewBox" class="videoBox" hidden><video id="editVideo" playsinline preload="auto" aria-label="原声预览"></video></div>
+ <section class="voice">
+  <div class="row"><h3 class="fill">本机片段</h3><button class="soft" id="captureToggle" data-icon="circle-dot">开启悬浮气泡</button></div>
+  <p id="captureHelp" class="sub"></p>
+ </section>
+ <section id="clipList"></section>
+</section>
+<div id="hint" hidden></div>
+<button id="setupHint" hidden onclick="show('settings')">请到<u>设置</u>选择或下载模型</button>
+<button id="make" class="main primary" disabled onclick="generate()">生成朗读谱</button></main>
+<dialog id="deleteClip"><b>删除这段原声视频？</b><div class="row"><button class="fill soft" onclick="$('deleteClip').close()">取消</button><button class="fill" id="confirmClipDelete">确认删除</button></div></dialog>
+<main id="settings" hidden>
+  <button id="templatesLink" class="voice row" data-end-icon="chevron-right"><span class="fill">朗读风格模板</span><small id="defaultStyle"></small></button>
+  <h2>默认朗读模型</h2>
+ <section class="voice">
+  <fieldset id="models"><legend>Qwen3-TTS · GGML</legend>
+   <label class="row"><input name="model" type="radio" value="06-q8"><b class="fill">0.6B Q8</b><small id="size-06-q8"></small></label>
+   <label class="row"><input name="model" type="radio" value="17-q8"><b class="fill">1.7B Q8</b><small id="size-17-q8"></small></label>
+  </fieldset>
+  <p class="sub">右侧为完整安装大小，已包含两档共用的解码器和逐词对齐模型。选择后自动保存，仅影响新稿。</p>
+ </section>
+ <section class="voice">
+  <div class="row"><label for="backend" class="fill">合成引擎</label><div class="picker" data-end-icon="chevron-down"><select id="backend"><option value="auto">自动</option><option value="cpu">仅 CPU</option></select></div></div>
+  <p class="sub" id="backendNote"></p>
+  <div role="status"><div class="row"><b class="fill" id="loadTitle"></b><small class="soft" id="modelState"></small></div><p class="sub" id="loadNote"></p></div>
+  <div id="downloadPanel" hidden>
+   <div class="row"><span id="downloadStage" class="fill"></span><b id="downloadPercent"></b></div>
+   <progress id="downloadBar" aria-label="当前文件下载进度" value="0" max="1"></progress>
+   <div class="row sub"><span class="fill" id="downloadBytes"></span><span id="downloadSpeed"></span></div>
+  </div>
+  <p class="sub" role="alert" id="downloadError" hidden></p>
+  <button class="main primary" id="download" hidden>下载模型</button>
+  <button class="main primary" id="preload" disabled>预加载模型</button>
+ </section>
+ <button id="sourceLink" class="voice row" data-end-icon="chevron-right" onclick="openSources()"><span class="fill">模型下载地址</span><small id="sourceSummary">ModelScope</small></button>
+ <button id="cleanModels" class="voice row" data-end-icon="chevron-right" onclick="voxwave.cleanModels()"><span class="fill">清理模型</span><small id="cleanHint">模型和未完成下载</small></button>
+</main>
+<main id="sources" hidden>
+ <p class="sub" id="sourceNote"></p>
+ <div id="sourceList"></div>
+ <div id="sourceActions"><button id="saveSources" class="main primary">保存地址</button></div>
+</main>
+<main id="reader" hidden><div id="summary"><div class="row"><b class="fill" id="title"></b><button id="task" class="soft" hidden></button><button id="foldVideo" data-end-icon="chevron-down" aria-expanded="true" hidden>画面</button><button id="marks" onclick="mark()">标注</button><button class="soft" onclick="$('menu').showModal()">更多</button></div><div id="practiceBox" class="videoBox" hidden><video id="practiceVideo" playsinline preload="auto" hidden aria-label="原声视频"></video></div><small id="state"></small><progress id="progress"></progress></div><div id="legend"><b data-icon="dot" style="color:#08705a">重读</b><span>弱读音标</span><span data-icon="link-2">连读</span><em data-icon="tally-1">停顿秒数</em><span>曲线 · 音高</span></div><div id="empty"><h2>还没有朗读谱</h2>先到稿件页生成朗读</div><section id="pages"></section></main>
+<footer hidden id="bar"><div><div class="row sub"><span id="where" class="fill"></span><span id="when"></span></div><input id="seek" type="range" min="0" value="0" step="10" aria-label="已生成音频进度"><div class="row"><button class="soft arrow" data-icon="chevron-left" aria-label="上一意群" onclick="jump(-1)"></button><button class="soft fill" onclick="groupPlay()">听本组</button><button class="soft arrow" data-icon="chevron-right" aria-label="下一意群" onclick="jump(1)"></button><button id="loop" onclick="toggleLoop()">循环本组</button></div><div class="row" id="actions"><div class="picker" data-end-icon="chevron-down"><select id="speed" aria-label="语速"><option>0.65×</option><option>0.8×</option><option selected>1×</option><option>1.2×</option></select></div><button class="main fill" data-icon="play" id="pp" onclick="toggle()">全文播放</button><button onclick="all()">从头听</button></div></div></footer>
+<dialog id="menu"><button class="soft" onclick="$('menu').close();voxwave.saveWav()">导出已生成的录音 · WAV</button><button onclick="$('menu').close();setTimeout(()=>voxwave.print(),180)">打印朗读谱 / 保存 PDF</button><p>点单词从这里接着读，点音高曲线定位。箭头表示尾调走向。本组循环只重复选中的意群。停顿来自实际录音。重弱、连读和弱读音标是练习提示，虚线表示转写差异，建议复听。</p></dialog><div id="toast" hidden></div>
+<main id="stylePage" hidden>
+ <div id="styleLibrary">
+  <section class="voice">
+  <div class="row"><label class="fill" for="templateList">选择模板</label><div class="picker" data-end-icon="chevron-down"><select id="templateList"></select></div></div>
+  <p id="templatePreview"></p><p class="sub" id="templateInfo"></p>
+  <div class="actions"><button id="templateNew">新增模板</button><button id="templateEdit">编辑</button><button id="templateDelete" class="danger">删除</button></div>
+  </section>
+  <div class="actions"><button id="templateDefault" class="soft">设为默认</button><button id="templateApply" class="main">用于当前稿件</button></div>
+ </div>
+ <form id="styleForm" class="voice" hidden>
+  <label for="templateName">模板名称</label><input class="styleInput" id="templateName" maxlength="24" placeholder="例如：答辩开场" required>
+  <label for="templatePrompt">朗读提示词</label><textarea class="styleInput" id="templatePrompt" rows="4" maxlength="160" required></textarea>
+  <p class="sub" role="alert" id="styleIssue"></p>
+  <div class="actions"><button type="button" id="templateCancel">取消</button><button class="main" type="submit">保存模板</button></div>
+ </form>
+ <div id="styleConfirm" class="voice" hidden><p id="deleteQuestion"></p><div class="actions"><button id="keepStyle">取消</button><button class="danger" id="removeStyle">确认删除</button></div></div>
+</main>
+<dialog id="wordEdit" aria-labelledby="wordLabel">
+ <form id="wordForm">
+  <label for="wordInput" id="wordLabel">修改单词</label>
+  <input id="wordInput" lang="en" autofocus maxlength="64" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="wordError">
+  <small id="wordError" role="alert"></small>
+  <div class="row"><button type="button" class="fill soft" onclick="$('wordEdit').close()">取消</button><button type="submit" class="fill main">保存</button></div>
+ </form>
+</dialog>
+<dialog id="pickMenu" aria-labelledby="pickTitle"><h2 id="pickTitle"></h2><div id="pickOptions" role="listbox"></div></dialog>
+<dialog id="synthesis" aria-labelledby="statsTitle">
+ <h2 id="statsTitle"></h2>
+ <div id="statsGraph">
+  <b id="statsRate"></b><small id="statsFrames"></small>
+  <div class="row"><span>录音时长</span><b id="audioDuration"></b></div>
+  <div class="track"><div id="audioFill"></div></div>
+  <div class="row"><span>合成耗时</span><b id="synthDuration"></b></div>
+  <div class="track"><div id="timeFill"></div></div>
+ </div>
+ <small id="statsNote"></small>
+</dialog>
+<script src="pickers.js"></script><script src="styles.js"></script><script src="studio.js"></script></html>

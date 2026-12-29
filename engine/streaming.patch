@@ -1,0 +1,260 @@
+diff --git a/src/audio_tokenizer_decoder.cpp b/src/audio_tokenizer_decoder.cpp
+--- a/src/audio_tokenizer_decoder.cpp
++++ b/src/audio_tokenizer_decoder.cpp
+@@ -607,6 +607,28 @@ ggml_tensor * AudioTokenizerDecoder::max_depthwise_conv(ggml_context * ctx, ggml
+     return result;
+ }
+ 
++// Channel-major convolutions use [C,T,1]; FP16 attention uses [D,T,H].
++// State is spliced into time, never replayed through the preceding layers.
++ggml_tensor * AudioTokenizerDecoder::link_history(ggml_context * ctx, ggml_tensor * x, int prefix, int keep) {
++    ggml_tensor * input = nullptr;
++    auto * joined = x;
++    if (prefix) {
++        input = ggml_new_tensor_3d(ctx,x->type,x->ne[0],prefix,x->ne[2]);
++        ggml_set_input(input);
++        ggml_format_name(input,"stream_%d",int(links_.size()));
++        joined = ggml_concat(ctx,input,x,1);
++    }
++    ggml_set_output(joined); // survive scheduler buffer reuse until snapshot
++    links_.push_back({input,joined,keep});
++    return joined;
++}
++
++ggml_tensor * AudioTokenizerDecoder::causal_pad(ggml_context * ctx, ggml_tensor * x, int left, int right) {
++    if (!active_ || !left) return ggml_pad_ext(ctx,x,0,0,left,right,0,0,0,0);
++    auto * joined = link_history(ctx,x,left,left);
++    return right ? ggml_pad_ext(ctx,joined,0,0,0,right,0,0,0,0) : joined;
++}
++
+ // Polyphase transposed convolution, with constant tap matrices prepared once.
+ ggml_tensor * AudioTokenizerDecoder::max_transpose_conv(ggml_context * ctx, ggml_tensor * weight,
+                                                         ggml_tensor * x, int stride, bool channels_first) {
+@@ -620,7 +642,7 @@ ggml_tensor * AudioTokenizerDecoder::max_transpose_conv(ggml_context * ctx, ggml
+     const int64_t halo = (kernel - 1) / stride;
+     ggml_tensor * padded_ct = nullptr;
+     if (channels_first) {
+-        padded_ct = ggml_pad_ext(ctx, x, 0, 0, halo, halo + stride, 0, 0, 0, 0);
++        padded_ct = causal_pad(ctx,x,halo,halo+stride);
+     } else {
+         ggml_tensor * padded = ggml_pad_ext(ctx, x, halo, halo + stride, 0, 0, 0, 0, 0, 0);
+         padded_ct = ggml_cont(ctx, ggml_transpose(ctx, padded));
+@@ -750,6 +772,11 @@ struct ggml_tensor * AudioTokenizerDecoder::apply_pre_tfm_layer(struct ggml_cont
+         // Preserve causal attention while fusing matmul, masking and softmax.
+         K = ggml_cast(ctx, K, GGML_TYPE_F16);
+         V = ggml_cast(ctx, V, GGML_TYPE_F16);
++        if (active_) {
++            const int keep=std::min(past()+n_frames,active_->window-1);
++            K=link_history(ctx,K,past(),keep);
++            V=link_history(ctx,V,past(),keep);
++        }
+         ggml_tensor * attended = ggml_flash_attn_ext(ctx, Q, K, V, causal_mask,
+                                                     1.0f / sqrtf((float) head_dim), 0.0f, 0.0f);
+         ggml_flash_attn_ext_set_prec(attended, GGML_PREC_F32);
+@@ -816,7 +843,7 @@ struct ggml_tensor * AudioTokenizerDecoder::apply_upsample_block(struct ggml_con
+ 
+         struct ggml_tensor * residual = x;
+         if (block.dwconv_w) {
+-            x = ggml_pad_ext(ctx, x, 0, 0, 6, 0, 0, 0, 0, 0);
++            x = causal_pad(ctx,x,6);
+             char name_pad[32]; snprintf(name_pad, sizeof(name_pad), "%spad", prefix);
+             ggml_set_name(x, name_pad);
+ 
+@@ -964,7 +991,7 @@ struct ggml_tensor * AudioTokenizerDecoder::apply_residual_block(struct ggml_con
+     int64_t out_channels = block.conv1_w->ne[2];
+     int padding = 6 * block.dilation;
+     if (state_.max_graph) {
+-        x = ggml_pad_ext(ctx, x, 0, 0, padding, 0, 0, 0, 0, 0);
++        x = causal_pad(ctx,x,padding);
+         ggml_set_name(x, "r_pad");
+         x = max_conv(ctx, block.conv1_w, x, block.dilation, true);
+         if (block.conv1_b) {
+@@ -1137,7 +1164,7 @@ struct ggml_cgraph * AudioTokenizerDecoder::build_graph(int32_t n_frames) {
+      if (state_.max_graph) {
+          struct ggml_tensor * latent = ggml_reshape_3d(ctx0, latent_2d, cfg.hidden_dim, n_frames, 1);
+          ggml_set_name(latent, "vq_output");
+-         struct ggml_tensor * latent_padded = ggml_pad_ext(ctx0, latent, 0, 0, 2, 0, 0, 0, 0, 0);
++         struct ggml_tensor * latent_padded = causal_pad(ctx0,latent,2);
+          cur = max_conv(ctx0, model_.pre_conv_w, latent_padded, 1, true);
+          if (model_.pre_conv_b) {
+              cur = ggml_add(ctx0, cur, ggml_reshape_3d(ctx0, model_.pre_conv_b, cfg.latent_dim, 1, 1));
+@@ -1183,7 +1210,7 @@ struct ggml_cgraph * AudioTokenizerDecoder::build_graph(int32_t n_frames) {
+       ggml_tensor * causal_mask = nullptr;
+       if (state_.max_graph) {
+           const int mask_rows = ((n_frames + 31) / 32) * 32;
+-          causal_mask = ggml_new_tensor_2d(ctx0, GGML_TYPE_F16, n_frames, mask_rows);
++          causal_mask = ggml_new_tensor_2d(ctx0, GGML_TYPE_F16, n_frames+past(), mask_rows);
+           ggml_set_name(causal_mask, "vocoder_causal_mask");
+           ggml_set_input(causal_mask);
+       }
+@@ -1220,7 +1247,7 @@ struct ggml_cgraph * AudioTokenizerDecoder::build_graph(int32_t n_frames) {
+       
+       // Causal padding: left pad with 6 (kernel_size - 1 = 7 - 1 = 6)
+       if (state_.max_graph) {
+-          cur = ggml_pad_ext(ctx0, cur, 0, 0, 6, 0, 0, 0, 0, 0);
++          cur = causal_pad(ctx0,cur,6);
+           cur = max_conv(ctx0, model_.dec0_conv_w, cur, 1, true);
+           if (model_.dec0_conv_b) {
+               cur = ggml_add(ctx0, cur, ggml_reshape_3d(ctx0, model_.dec0_conv_b, cfg.decoder_dim, 1, 1));
+@@ -1251,7 +1278,7 @@ struct ggml_cgraph * AudioTokenizerDecoder::build_graph(int32_t n_frames) {
+       
+       // Causal padding: left pad with 6 (kernel_size - 1 = 7 - 1 = 6)
+       if (state_.max_graph) {
+-          cur = ggml_pad_ext(ctx0, cur, 0, 0, 6, 0, 0, 0, 0, 0);
++          cur = causal_pad(ctx0,cur,6);
+           cur = max_conv(ctx0, model_.dec6_conv_w, cur, 1, true);
+           const int64_t total_samples = cur->ne[1];
+           cur = ggml_reshape_2d(ctx0, cur, 1920, n_frames);
+@@ -1282,6 +1309,23 @@ struct ggml_cgraph * AudioTokenizerDecoder::build_graph(int32_t n_frames) {
+     return gf;
+ }
+ 
++bool AudioTokenizerDecoder::decode_chunk(vocoder_stream & s,const int32_t * codes,int n,
++                                         std::vector<float> & samples,bool last) {
++    if (active_ || !state_.max_graph || !codes || n<1 || n>256 || s.ended ||
++        s.position<0 || s.position>INT32_MAX-n || s.window<2 || s.window>256) {
++        error_msg_="Invalid stream or NPU-Max unavailable"; return false;
++    }
++    active_=&s; final_=last;
++    const bool ok=decode(codes,n,samples,256);
++    active_=nullptr; links_.clear(); final_=false;
++    if (ok) {
++        s.position+=n;
++        s.ended=last;
++        if (last) s.slots.clear();
++    }
++    return ok;
++}
++
+ bool AudioTokenizerDecoder::decode(const int32_t * codes, int32_t n_frames,
+                                     std::vector<float> & samples, int32_t chunk_frames) {
+     if (!valid_vocoder_chunk_frames(chunk_frames)) {
+@@ -1361,6 +1405,22 @@ bool AudioTokenizerDecoder::decode(const int32_t * codes, int32_t n_frames,
+         printed_splits = true;
+     }
+     
++    if (active_) {
++        if (!active_->position) active_->slots.resize(links_.size());
++        bool valid=active_->slots.size()==links_.size();
++        for (size_t i=0;valid && i<links_.size();++i) {
++            auto * input=links_[i].input;
++            if (!input) continue;
++            auto & buf=active_->slots[i];
++            if (!active_->position) buf.assign(ggml_nbytes(input),0);
++            valid=buf.size()==ggml_nbytes(input);
++            if (valid) ggml_backend_tensor_set(input,buf.data(),0,buf.size());
++        }
++        if (!valid) {
++            error_msg_="Stream cache shape changed";
++            ggml_backend_sched_reset(state_.sched); return false;
++        }
++    }
+     std::vector<int32_t> cb_codes(n_frames);
+     for (int cb = 0; cb < 16; ++cb) {
+         char name[32];
+@@ -1383,7 +1443,7 @@ bool AudioTokenizerDecoder::decode(const int32_t * codes, int32_t n_frames,
+     if (positions_tensor) {
+         std::vector<int32_t> positions(n_frames);
+         for (int i = 0; i < n_frames; ++i) {
+-            positions[i] = i;
++            positions[i] = (active_ ? active_->position : 0) + i;
+         }
+         ggml_backend_tensor_set(positions_tensor, positions.data(), 0, 
+                                 n_frames * sizeof(int32_t));
+@@ -1394,7 +1454,8 @@ bool AudioTokenizerDecoder::decode(const int32_t * codes, int32_t n_frames,
+             std::vector<ggml_fp16_t> data(ggml_nelements(mask));
+             for (int64_t row = 0; row < mask->ne[1]; ++row)
+                 for (int64_t col = 0; col < mask->ne[0]; ++col)
+-                    data[row * mask->ne[0] + col] = ggml_fp32_to_fp16(col > row ? -INFINITY : 0.0f);
++                    data[row * mask->ne[0] + col] = ggml_fp32_to_fp16(
++                        col > row+past() || (active_ && col+active_->window<=row+past()) ? -INFINITY : 0.0f);
+             ggml_backend_tensor_set(mask, data.data(), 0, data.size() * sizeof(ggml_fp16_t));
+         }
+     }
+@@ -1487,6 +1548,25 @@ bool AudioTokenizerDecoder::decode(const int32_t * codes, int32_t n_frames,
+     int64_t n_samples = audio_tensor->ne[0];
+     samples.resize(n_samples);
+     ggml_backend_tensor_get(audio_tensor, samples.data(), 0, n_samples * sizeof(float));
++    if (active_) {
++        size_t bytes=0;
++        if (n_samples!=1920LL*n_frames || !std::all_of(samples.begin(),samples.end(),[](float v){return std::isfinite(v);})) {
++            error_msg_="Bad streamed PCM"; ggml_backend_sched_reset(state_.sched); return false;
++        }
++        for (size_t i=0;!final_ && i<links_.size();++i) {
++            const auto & slot=links_[i];
++            auto * t=slot.joined;
++            const size_t len=t->nb[1]*slot.keep;
++            const size_t offset=(t->ne[1]-slot.keep)*t->nb[1];
++            auto & dst=active_->slots[i];
++            dst.resize(len*t->ne[2]);
++            for (int h=0;h<t->ne[2];++h)
++                ggml_backend_tensor_get(t,dst.data()+len*h,offset+h*t->nb[2],len);
++            bytes+=dst.size();
++        }
++        fprintf(stderr,"STATE pos=%d chunk=%d past=%d width=%d slots=%zu bytes=%zu final=%d\n",
++            active_->position,n_frames,past(),active_->window,links_.size(),bytes,int(final_));
++    }
+     int64_t t_end = ggml_time_us();
+     
+     fprintf(stderr, "  [Vocoder Breakdown] build_graph: %.1f ms | alloc: %.1f ms | inputs: %.1f ms | compute: %.1f ms | tensor_get: %.1f ms | total: %.1f ms\n",
+diff --git a/src/audio_tokenizer_decoder.h b/src/audio_tokenizer_decoder.h
+--- a/src/audio_tokenizer_decoder.h
++++ b/src/audio_tokenizer_decoder.h
+@@ -174,6 +174,16 @@ struct audio_decoder_state {
+ 
+ };
+ 
++// One utterance, independent of scheduler arenas. No device pointers survive a call.
++struct vocoder_stream {
++    explicit vocoder_stream(int width=72) : window(width) {}
++    int window;
++    int position=0;
++    bool ended=false;
++    std::vector<std::vector<uint8_t>> slots;
++    void reset() { position=0; ended=false; slots.clear(); }
++};
++
+ // Audio tokenizer decoder (vocoder) class
+ // Decodes discrete audio codes to waveform
+ class AudioTokenizerDecoder {
+@@ -196,6 +206,8 @@ public:
+     bool decode(const int32_t * codes, int32_t n_frames,
+                 std::vector<float> & samples,
+                 int32_t chunk_frames = VOCODER_DEFAULT_CHUNK_FRAMES);
++    bool decode_chunk(vocoder_stream & s, const int32_t * codes, int n,
++                      std::vector<float> & samples, bool last);
+     
+     // Set CPU thread count and threadpool for vocoder decode
+     void set_n_threads(int32_t n_threads);
+@@ -206,6 +218,17 @@ public:
+     const std::string & get_error() const { return error_msg_; }
+     
+ private:
++    struct stream_link {
++        ggml_tensor * input;
++        ggml_tensor * joined;
++        int keep;
++    };
++    vocoder_stream * active_ = nullptr;
++    bool final_ = false;
++    std::vector<stream_link> links_;
++    int past() const { return active_ ? std::min(active_->position,active_->window-1) : 0; }
++    ggml_tensor * link_history(ggml_context * ctx, ggml_tensor * x, int prefix, int keep);
++    ggml_tensor * causal_pad(ggml_context * ctx, ggml_tensor * x, int left, int right=0);
+     // Build computation graph for decoding
+     struct ggml_cgraph * build_graph(int32_t n_frames);
+     
+diff --git a/src/tts_transformer.h b/src/tts_transformer.h
+--- a/src/tts_transformer.h
++++ b/src/tts_transformer.h
+@@ -447,6 +447,10 @@ public:
+     void clear_eval_callback() { set_eval_callback(nullptr, nullptr); }
+ 
+     const tts_transformer_config & get_config() const { return model_.config; }
++    bool named_speaker_row(int32_t id, std::vector<float> & row) {
++        return lookup_embedding_rows(model_.codec_embd, &id, 1, "speaker_id", "speaker_row", row)
++            && row.size() == (size_t)model_.config.hidden_size;
++    }
+ 
+     const std::string & get_error() const { return error_msg_; }
+ 
