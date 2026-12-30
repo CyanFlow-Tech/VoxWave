@@ -279,7 +279,8 @@ function wordGraph(p,i,k,box){
  const w=p.words[k],prev=p.words[k-1],next=p.words[k+1];
  // CTC gives letter boundaries. Split short inter-letter gaps, but never bridge a measured pause.
  w.a=prev&&!prev[3]?Math.round((prev[2]+w[1])/2):Math.max(0,w[1]-35);
- w.b=next&&!w[3]?Math.round((w[2]+next[1])/2):Math.min(p.ms,w[2]+50);
+ // Letter alignment can end before the final vowel or resonant consonant dies away.
+ w.b=next&&!w[3]?Math.round((w[2]+next[1])/2):Math.min(p.ms,w[2]+(next?50:120));
  if(prev)w.a=Math.max(w.a,prev.b);w.b=Math.max(w.a+1,w.b);
  const trace=w.trace=node('span',box,'trace'),step=p.pitchStep||20;
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
@@ -308,13 +309,41 @@ function track(p,t){let w=p.words.find(w=>t>=w.a&&t<w.b),hz=p.pitch[Math.floor(t
 function syncMeter(p,t){cancelAnimationFrame(clockFrame);let base=performance.now(),factor=rate(),limit=mode==='group'?groups[g].end:p.ms;
  function update(){let elapsed=performance.now()-base;if(!running||wait||elapsed>100)return;track(p,Math.min(limit-1,t+elapsed*factor));clockFrame=requestAnimationFrame(update)}update()}
 function tail(p,start,end){
- const step=p.pitchStep||20,from=Math.floor(start/step),hz=[];
- for(let j=Math.ceil(end/step)-1;j>=from&&hz.length*step<340;j--){
-  if(p.pitch[j]>0&&(!p.pitchOpacity||p.pitchOpacity[j]>=40))hz.unshift(p.pitch[j]);
+ // Work backwards within the last word. A gap costs real time, not zero voiced frames.
+ const step=p.pitchStep||20,from=Math.ceil(start/step),runs=[],jump=2**.30;
+ const valid=j=>p.pitch[j]>0&&(!p.pitchOpacity||p.pitchOpacity[j]>=40);
+ let j=Math.min(p.pitch.length,Math.ceil(end/step))-1,limit=Math.max(from,j-Math.floor(500/step));
+ while(j>=limit){
+  if(!valid(j)){j--;continue}
+  const last=j--;
+  while(j>=limit&&valid(j)&&Math.max(p.pitch[j],p.pitch[j+1])<=jump*Math.min(p.pitch[j],p.pitch[j+1]))j--;
+  if((last-j)*step<40)continue;
+  if(!runs.length)limit=Math.max(from,last+1-Math.floor(340/step));
+  else if((runs[runs.length-1].first-last-1)*step>60)break;
+  runs.push({first:Math.max(j+1,limit),last});
  }
- if(hz.length*step<120)return '';
- const n=Math.floor(hz.length/2),med=v=>v.sort((a,b)=>a-b)[Math.floor(v.length/2)],r=med(hz.slice(-n))/med(hz.slice(0,n));
- return r>1.1?'arrow-up-right':r<.91?'arrow-down-right':'arrow-right';
+ if(runs.reduce((n,r)=>n+r.last-r.first+1,0)*step<120)return '';
+ // Compare the ending with the nearest sustained turning point, not the preceding word.
+ const width=Math.ceil(40/step),median=i=>{
+  const a=p.pitch.slice(i-width+1,i+1).sort((a,b)=>a-b);
+  return (a[Math.floor((width-1)/2)]+a[Math.floor(width/2)])/2;
+ };
+ const last=runs[0].last,finish=median(last);
+ for(const {first,last:top} of runs){
+  for(let i=top;i>=first+width-1;i--){
+   if((last-i)*step<60)continue;
+   const base=median(i),ratio=finish/base;
+   if(ratio>=.91&&ratio<=1.1)continue;
+   // A sudden pitch halving/doubling is ambiguous without a lead-in in the same direction.
+   if(top!==last&&(ratio<.63||ratio>1.59)){
+    if(top-first+1<2*width)return '';
+    const lead=(p.pitch[top]+p.pitch[top-1])/(2*median(top-width));
+    if(ratio<1?lead>.97:lead<1.03)return '';
+   }
+   return ratio>1?'arrow-up-right':'arrow-down-right';
+  }
+ }
+ return 'arrow-right';
 }
 function cue(unit,cls,icon,label,text=''){
  const mark=node('span',unit,cls,text);mark.dataset.icon=icon;mark.setAttribute('aria-label',label);
@@ -394,7 +423,7 @@ function append(p){let i=pages.length,prev=pages[i-1];p.base=total;total+=p.ms;p
  p.section=section;p.el=section.el;section.audio+=p.ms;section.time+=p.synthMs||NaN;section.cached||=p.cached;
  section.num.textContent=String(p.para).padStart(2,'0')+'  /  '+stamp(total-section.start);
  section.last=p;section.chart.hidden=!p.paraEnd||!(p.pairMs>0||section.time>0);
- let wrap=section.wrap,from=0,first=0;p.y=scaleFor(p);let review=new Set(p.review||[]);
+ let wrap=section.wrap,from=0;p.y=scaleFor(p);let review=new Set(p.review||[]);
  p.words.forEach((w,k)=>{let [text,start,end,pa,level,link]=w,gi=groups.length;
  let unit=node('span',wrap,'unit'),box=node('span',unit,'syll');wordGraph(p,i,k,box);
   w.g=gi;w.el=node('span',box,'w '+(level>0?'strong':level<0?'weak':'')+(review.has(k)?' check':''));wordText(w,text);
@@ -403,9 +432,8 @@ function append(p){let i=pages.length,prev=pages[i-1];p.base=total;total+=p.ms;p
   if(link)cue(unit,'join','link-2','连读');
   if(pa>=100)cue(unit,'pa','tally-1','停顿 '+(pa/1000).toFixed(2)+' 秒',(pa/1000).toFixed(2)+'s');
   if(k===p.words.length-1||(/[.?!][”’"')]*$/.test(text)&&!/^(mr|mrs|ms|dr|prof|e\.g|i\.e|[a-z])\.$/i.test(text))){
-   const icon=tail(p,p.words[first].a,w.b);
+   const icon=tail(p,start,Math.min(w.b,end+120,p.words[k+1]?.[1]??p.ms));
    if(icon)cue(unit,'pa',icon,{'arrow-up-right':'升调','arrow-down-right':'降调','arrow-right':'平调'}[icon]);
-   first=k+1;
   }
   if(pa>=100||k===p.words.length-1||(p.original&&p.words[k+1][1]-end>300)){
    const a=from?Math.max(p.words[from-1][2],p.words[from][1]-55):p.original?Math.max(0,p.words[0][1]-80):0;
