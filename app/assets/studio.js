@@ -281,22 +281,41 @@ function wordGraph(p,i,k,box){
  w.a=prev&&!prev[3]?Math.round((prev[2]+w[1])/2):Math.max(0,w[1]-35);
  w.b=next&&!w[3]?Math.round((w[2]+next[1])/2):Math.min(p.ms,w[2]+50);
  if(prev)w.a=Math.max(w.a,prev.b);w.b=Math.max(w.a+1,w.b);
- const trace=w.trace=node('span',box,'trace');let path='',pen=false;
- for(let j=Math.ceil(w.a/20);j*20<w.b;j++){
-  let hz=p.pitch[j];if(!hz){pen=false;continue}
-  let x=(j*20-w.a)*100/(w.b-w.a),y=p.y(hz);path+=(pen?'L':'M')+x.toFixed(2)+' '+y.toFixed(2)+(pen?'':'h.05');pen=true;
+ const trace=w.trace=node('span',box,'trace'),step=p.pitchStep||20;
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');
+ // Clip each segment at the word edges. Batch segments by opacity instead of one SVG node per frame.
+ const paths=new Map(),jump=2**.30;
+ let last=-2,shade=-1;
+ for(let j=Math.floor(w.a/step);j*step<w.b;j++){
+  const a=p.pitch[j],b=p.pitch[j+1];
+  if(!a||!b||Math.max(a,b)>jump*Math.min(a,b))continue;
+  const level=p.pitchOpacity?Math.round((p.pitchOpacity[j]+p.pitchOpacity[j+1])/20):10;
+  const point=t=>((t-w.a)*100/(w.b-w.a)).toFixed(2)+' '+p.y(a+(b-a)*(t/step-j)).toFixed(2);
+  const start=last===j-1&&shade===level?'':'M'+point(Math.max(w.a,j*step));
+  paths.set(level,(paths.get(level)||'')+start+'L'+point(Math.min(w.b,(j+1)*step)));
+  last=j;shade=level;
  }
- const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),line=document.createElementNS(ns,'path');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');line.setAttribute('d',path);svg.appendChild(line);trace.appendChild(svg);
+ for(const [level,path] of paths){const line=document.createElementNS(ns,'path');line.setAttribute('d',path);line.setAttribute('opacity',level/10);svg.appendChild(line)}
+ trace.appendChild(svg);
  trace.onclick=e=>{let r=trace.getBoundingClientRect();setLoop(false);play(i,Math.min(p.ms-1,w.a+(w.b-w.a)*Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))),'all')};
 }
 function clearMeter(){cancelAnimationFrame(clockFrame);if(live)live.classList.remove('live','voiced');live=null}
-function track(p,t){let w=p.words.find(w=>t>=w.a&&t<w.b),hz=p.pitch[Math.floor(t/20)]||0;
+function track(p,t){let w=p.words.find(w=>t>=w.a&&t<w.b),hz=p.pitch[Math.floor(t/(p.pitchStep||20))]||0;
  if(live!==w?.trace){if(live)live.classList.remove('live','voiced');live=w?.trace;if(live)live.classList.add('live')}
  if(live){live.style.setProperty('--x',(t-w.a)*100/(w.b-w.a)+'%');live.classList.toggle('voiced',!!hz);if(hz)live.style.setProperty('--y',p.y(hz)+'%')}
 }
 function syncMeter(p,t){cancelAnimationFrame(clockFrame);let base=performance.now(),factor=rate(),limit=mode==='group'?groups[g].end:p.ms;
  function update(){let elapsed=performance.now()-base;if(!running||wait||elapsed>100)return;track(p,Math.min(limit-1,t+elapsed*factor));clockFrame=requestAnimationFrame(update)}update()}
-function tail(a){let hz=a.filter(x=>x>0).slice(-17);if(hz.length<6)return '';let n=Math.floor(hz.length/2),med=v=>v.sort((a,b)=>a-b)[Math.floor(v.length/2)],r=med(hz.slice(-n))/med(hz.slice(0,n));return r>1.1?'arrow-up-right':r<.91?'arrow-down-right':'arrow-right'}
+function tail(p,start,end){
+ const step=p.pitchStep||20,from=Math.floor(start/step),hz=[];
+ for(let j=Math.ceil(end/step)-1;j>=from&&hz.length*step<340;j--){
+  if(p.pitch[j]>0&&(!p.pitchOpacity||p.pitchOpacity[j]>=40))hz.unshift(p.pitch[j]);
+ }
+ if(hz.length*step<120)return '';
+ const n=Math.floor(hz.length/2),med=v=>v.sort((a,b)=>a-b)[Math.floor(v.length/2)],r=med(hz.slice(-n))/med(hz.slice(0,n));
+ return r>1.1?'arrow-up-right':r<.91?'arrow-down-right':'arrow-right';
+}
 function cue(unit,cls,icon,label,text=''){
  const mark=node('span',unit,cls,text);mark.dataset.icon=icon;mark.setAttribute('aria-label',label);
 }
@@ -384,7 +403,7 @@ function append(p){let i=pages.length,prev=pages[i-1];p.base=total;total+=p.ms;p
   if(link)cue(unit,'join','link-2','连读');
   if(pa>=100)cue(unit,'pa','tally-1','停顿 '+(pa/1000).toFixed(2)+' 秒',(pa/1000).toFixed(2)+'s');
   if(k===p.words.length-1||(/[.?!][”’"')]*$/.test(text)&&!/^(mr|mrs|ms|dr|prof|e\.g|i\.e|[a-z])\.$/i.test(text))){
-   const icon=tail(p.pitch.slice(Math.floor(p.words[first].a/20),Math.ceil(w.b/20)));
+   const icon=tail(p,p.words[first].a,w.b);
    if(icon)cue(unit,'pa',icon,{'arrow-up-right':'升调','arrow-down-right':'降调','arrow-right':'平调'}[icon]);
    first=k+1;
   }

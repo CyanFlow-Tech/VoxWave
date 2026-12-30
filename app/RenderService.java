@@ -18,6 +18,7 @@ public class RenderService extends Service {
   File file=ClipPlayer.clip(c,id);if(file==null)throw new IOException("找不到原声片段");
   OriginalScore task=new OriginalScore(file);
   if(!task.ready&&!ModelFile.ALIGN.installed(c.getFilesDir()))throw new IOException("请先在设置下载逐词对齐模型");
+  if(task.ready&&!Score.current(task.cache))task.ready=false;
   task.running=!task.ready;OriginalScore previous=original;original=task;
   if(task.running)try{c.startForegroundService(new Intent(c,RenderService.class));}catch(Exception e){original=previous;throw e;}
   prefs(c).edit().putString("original",id).apply();
@@ -39,6 +40,7 @@ public class RenderService extends Service {
   if(busy())throw new IOException("请先停止当前任务");
   Book b=new Book(c.getFilesDir(),text,v,model,style);
   if(b.ready<b.parts.size()&&!Models.ready(c,model))throw new IOException("请先在设置中下载模型和共享组件");
+  b.refreshPitch();
   Book.save(new File(c.getFilesDir(),"active.json"),new JSONObject().put("text",text).put("voice",v).put("model",model).put("style",b.style).toString());
   OriginalScore previous=original;original=null;b.running=b.ready<b.parts.size();book=b;
   if(b.running)try{c.startForegroundService(new Intent(c,RenderService.class));}catch(Exception e){b.running=false;original=previous;throw e;}

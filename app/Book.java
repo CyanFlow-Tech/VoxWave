@@ -41,6 +41,9 @@ final class Book {
   while(ready<parts.size()&&json(ready).isFile()&&wav(ready).isFile())ready++;rendered=ready;
  }
  File wav(int i){return new File(dir,i+".wav");}File json(int i){return new File(dir,i+".json");}
+ void refreshPitch(){
+  for(int i=0;i<ready;i++)if(!Score.current(json(i))){ready=i;break;}
+ }
  void stop(){cancelled=true;Engine.cancel(this);}
  void work(Context c)throws Exception{
   long begin=android.os.SystemClock.elapsedRealtime();
@@ -49,6 +52,10 @@ final class Book {
    while(!cancelled&&ready<parts.size()){
     int i=ready;long elapsed=next.get();if(cancelled)break;rendered=i+1;
     if(i+1<parts.size())next=launch(synth,c,i+1);
+    if(elapsed==0&&json(i).isFile()){
+     if(!Score.current(json(i)))Score.refresh(json(i),wav(i));
+     ready=i+1;continue;
+    }
     long a=android.os.SystemClock.elapsedRealtime();
     boolean ok=Align.run(wav(i),parts.get(i),new File(c.getFilesDir(),"align.onnx"));
     long b=android.os.SystemClock.elapsedRealtime();

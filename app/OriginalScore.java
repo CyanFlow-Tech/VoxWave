@@ -47,6 +47,10 @@ final class OriginalScore {
   File words=new File(wav.getPath().replaceFirst("\\.wav$",".words"));
   try{
    decode(wav);progress(8);
+   // Reuse the corrected transcript, word timings and pauses when upgrading an old score.
+   if(cache.isFile()&&cache.length()>0){
+    progress(90);Score.refresh(cache,wav);ready=true;percent=100;return;
+   }
    String text=Align.transcribe(wav,new File(c.getFilesDir(),"align.onnx"),this);
    progress(90);
    JSONObject score=Score.make(wav,text,true,0);
